@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preview Gallery — Auction Catalog</title>
+<meta name="description" content="Browse the full inventory of upcoming auction lots — photographs, descriptions, and current availability, updated live.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#20281f;
+    --ink-soft:#4b5347;
+    --paper:#f5f1e6;
+    --paper-2:#ece5d3;
+    --brass:#a9782e;
+    --brass-dark:#7d5a20;
+    --stamp:#96392a;
+    --line:#d9d0ba;
+    --card:#fbf9f3;
+    --shadow: 0 1px 2px rgba(32,40,31,0.08), 0 8px 24px rgba(32,40,31,0.06);
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  input,textarea,select{font-family:inherit;}
+
+  /* ---------- Header ---------- */
+  header.site{
+    background:var(--ink);
+    color:var(--paper);
+    padding:22px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    border-bottom:4px solid var(--brass);
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .brand .mark{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:0.5px;
+  }
+  .brand .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#c9c2a8;
+  }
+  nav.site{
+    display:flex;
+    gap:6px;
+  }
+  nav.site button{
+    background:transparent;
+    border:1px solid rgba(245,241,230,0.35);
+    color:var(--paper);
+    padding:8px 16px;
+    border-radius:2px;
+    font-size:13px;
+    letter-spacing:0.3px;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  nav.site button:hover{background:rgba(245,241,230,0.12);}
+  nav.site button.active{background:var(--brass);border-color:var(--brass);color:var(--ink);font-weight:600;}
+
+  main{max-width:1180px;margin:0 auto;padding:36px 24px 80px;}
+
+  /* ---------- Gallery ---------- */
+  .gallery-intro{margin-bottom:28px;}
+  .gallery-intro h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:34px;
+    margin:0 0 6px;
+  }
+  .gallery-intro p{margin:0;color:var(--ink-soft);font-size:15px;}
+  .count-line{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--brass-dark);
+    margin-top:10px;
+    letter-spacing:0.3px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(240px,1fr));
+    gap:22px;
+    margin-top:22px;
+  }
+  .lot-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    transition:transform .18s ease, box-shadow .18s ease;
+    text-align:left;
+    padding:0;
+  }
+  .lot-card:hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(32,40,31,0.1), 0 14px 28px rgba(32,40,31,0.1);}
+  .lot-card .thumb-wrap{
+    position:relative;
+    aspect-ratio:4/3;
+    background:var(--paper-2);
+    overflow:hidden;
+  }
+  .lot-card .thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .lot-card .no-photo{
+    display:flex;align-items:center;justify-content:center;height:100%;
+    color:#a49a80;font-size:12px;font-family:'IBM Plex Mono',monospace;letter-spacing:0.5px;
+  }
+  .lot-tag{
+    position:absolute;top:10px;left:10px;
+    background:var(--paper);
+    border:1px dashed var(--brass-dark);
+    color:var(--brass-dark);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    font-weight:600;
+    padding:3px 8px 3px 18px;
+    border-radius:2px;
+    letter-spacing:0.5px;
+  }
+  .lot-tag::before{
+    content:"";
+    position:absolute;left:6px;top:50%;transform:translateY(-50%);
+    width:5px;height:5px;border-radius:50%;
+    background:var(--paper);border:1px solid var(--brass-dark);
+  }
+  .sold-stamp{
+    position:absolute;
+    top:38%;left:50%;
+    transform:translate(-50%,-50%) rotate(-11deg);
+    border:3px solid var(--stamp);
+    color:var(--stamp);
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:3px;
+    padding:4px 14px;
+    border-radius:4px;
+    opacity:0.88;
+    text-transform:uppercase;
+    background:rgba(245,241,230,0.35);
+    filter:url(#stampTexture);
+    pointer-events:none;
+  }
+  .lot-card .body{padding:14px 14px 16px;flex:1;display:flex;flex-direction:column;gap:6px;}
+  .lot-card h3{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:18px;
+    margin:0;
+    line-height:1.25;
+  }
+  .lot-card .cat{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .lot-card p.desc{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin:2px 0 0;
+    line-height:1.45;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .empty-state{
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    padding:60px 20px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+
+  /* ---------- Detail modal ---------- */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(32,40,31,0.55);
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:40px 16px;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .detail-panel{
+    background:var(--card);
+    max-width:880px;width:100%;
+    border-radius:var(--radius);
+    box-shadow:0 20px 60px rgba(0,0,0,0.35);
+    overflow:hidden;
+    position:relative;
+  }
+  .detail-panel .close-btn{
+    position:absolute;top:14px;right:14px;
+    background:var(--ink);color:var(--paper);
+    border:none;width:32px;height:32px;border-radius:50%;
+    font-size:16px;line-height:1;z-index:5;
+  }
+  .detail-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:0;}
+  @media(max-width:720px){.detail-grid{grid-template-columns:1fr;}}
+  .detail-photos{background:var(--paper-2);position:relative;}
+  .detail-photos .main-img{aspect-ratio:4/3;overflow:hidden;position:relative;}
+  .detail-photos .main-img img{width:100%;height:100%;object-fit:cover;display:block;}
+  .thumb-row{display:flex;gap:6px;padding:8px;flex-wrap:wrap;}
+  .thumb-row img{width:52px;height:52px;object-fit:cover;border-radius:2px;border:1px solid var(--line);cursor:pointer;opacity:0.7;}
+  .thumb-row img.active{opacity:1;border-color:var(--brass);}
+  .detail-info{padding:28px 30px;display:flex;flex-direction:column;gap:12px;}
+  .detail-info h2{font-family:'Fraunces',serif;font-size:26px;margin:0;font-weight:600;}
+  .detail-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .badge{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:0.5px;
+    padding:4px 9px;border-radius:2px;border:1px solid var(--line);
+    color:var(--ink-soft);
+  }
+  .badge.status-available{border-color:#3f6b4a;color:#2f5638;background:#eef4ee;}
+  .badge.status-sold{border-color:var(--stamp);color:var(--stamp);background:#f7ece9;}
+  .detail-info p.full-desc{font-size:14.5px;line-height:1.6;color:var(--ink-soft);margin:4px 0 0;white-space:pre-wrap;}
+
+  /* ---------- Admin ---------- */
+  .admin-login{
+    max-width:360px;margin:60px auto;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:32px;box-shadow:var(--shadow);
+  }
+  .admin-login h2{font-family:'Fraunces',serif;margin-top:0;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:var(--ink-soft);letter-spacing:0.2px;}
+  .field input[type=text],.field input[type=password],.field textarea,.field select{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:2px;font-size:14px;background:#fff;
+  }
+  .field textarea{resize:vertical;min-height:80px;}
+  .btn{
+    display:inline-block;padding:10px 20px;border-radius:2px;border:none;
+    font-size:14px;font-weight:600;letter-spacing:0.2px;
+  }
+  .btn-primary{background:var(--brass);color:#fff;}
+  .btn-primary:hover{background:var(--brass-dark);}
+  .btn-outline{background:transparent;border:1px solid var(--line);color:var(--ink);}
+  .btn-outline:hover{background:var(--paper-2);}
+  .btn-danger{background:transparent;border:1px solid var(--stamp);color:var(--stamp);}
+  .btn-danger:hover{background:#f7ece9;}
+  .btn-small{padding:6px 12px;font-size:12.5px;}
+  .error-text{color:var(--stamp);font-size:13px;margin-top:8px;}
+
+  .admin-shell{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start;}
+  @media(max-width:880px){.admin-shell{grid-template-columns:1fr;}}
+  .admin-panel-box{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow);
+  }
+  .admin-panel-box h3{font-family:'Fraunces',serif;margin:0 0 14px;font-size:19px;}
+  .img-drop{
+    border:1.5px dashed var(--line);border-radius:2px;padding:16px;text-align:center;
+    font-size:13px;color:var(--ink-soft);cursor:pointer;background:var(--paper-2);
+  }
+  .img-preview-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .img-preview-row .pv{position:relative;}
+  .img-preview-row img{width:64px;height:64px;object-fit:cover;border-radius:2px;border:1px solid var(--line);}
+  .img-preview-row .rm{
+    position:absolute;top:-6px;right:-6px;background:var(--stamp);color:#fff;border:none;
+    width:18px;height:18px;border-radius:50%;font-size:11px;line-height:1;
+  }
+  .admin-list{display:flex;flex-direction:column;gap:10px;}
+  .admin-item-row{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);
+  }
+  .admin-item-row img{width:56px;height:56px;object-fit:cover;border-radius:2px;flex-shrink:0;background:var(--paper-2);}
+  .admin-item-row .meta{flex:1;min-width:0;}
+  .admin-item-row .meta h4{margin:0 0 2px;font-size:15px;font-family:'Fraunces',serif;font-weight:600;}
+  .admin-item-row .meta .line2{font-size:12px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  .admin-item-row .actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+  .top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:3px;
+    font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.3);z-index:100;opacity:0;transition:opacity .2s ease;
+  }
+  .toast.show{opacity:1;}
+  .save-msg{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  footer.site{
+    text-align:center;padding:26px;color:var(--ink-soft);font-size:12px;border-top:1px solid var(--line);
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="stampTexture">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/>
+  </filter>
+</svg>
+
+<header class="site">
+  <div class="brand">
+    <span class="mark">Auction Preview</span>
+    <span class="sub"> </span>
+  </div>
+  <nav class="site">
+    <button id="nav-gallery" class="active">Browse Items</button>
+    <button id="nav-admin">Admin</button>
+  </nav>
+</header>
+
+<main id="main"></main>
+
+<footer class="site">Preview Gallery — items subject to prior sale. Updated live as lots sell.</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const main = document.getElementById('main');
+  const navGallery = document.getElementById('nav-gallery');
+  const navAdmin = document.getElementById('nav-admin');
+  const toastEl = document.getElementById('toast');
+
+  let items = [];
+  let isAdmin = false;
+  let adminPassword = null; // loaded from storage, fallback default below
+  const DEFAULT_PASSWORD = "Doghouse123";
+  let currentView = 'gallery';
+  let detailItemId = null;
+  let detailPhotoIdx = 0;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(()=>toastEl.classList.remove('show'), 2200);
+  }
+
+  function uid(){
+    return 'lot_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+
+  async function loadItems(){
+    try{
+      const res = await window.storage.get('catalog:items', true);
+      items = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      items = [];
+    }
+  }
+
+  async function saveItems(){
+    try{
+      await window.storage.set('catalog:items', JSON.stringify(items), true);
+    }catch(e){
+      toast('Could not save — storage error');
+    }
+  }
+
+  async function loadAdminConfig(){
+    try{
+      const res = await window.storage.get('catalog:admin-config', true);
+      const cfg = res && res.value ? JSON.parse(res.value) : null;
+      adminPassword = cfg && cfg.password ? cfg.password : DEFAULT_PASSWORD;
+    }catch(e){
+      adminPassword = DEFAULT_PASSWORD;
+    }
+  }
+
+  async function saveAdminConfig(){
+    try{
+      await window.storage.set('catalog:admin-config', JSON.stringify({password: adminPassword}), true);
+    }catch(e){}
+  }
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- Image resize ----------
+  function resizeImageFile(file, maxDim){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = function(e){
+        const img = new Image();
+        img.onload = function(){
+          let w = img.width, h = img.height;
+          if(w > h && w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; }
+          else if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------- Rendering: Gallery ----------
+  function renderGallery(){
+    const available = items.filter(i=>i.status!=='sold').length;
+    let html = `
+      <div class="gallery-intro">
+        <h1>Upcoming items</h1>
+        <p>Browse the full inventory before the auction. Click any item for additional photos and details.</p>
+        <div class="count-line">${items.length} ITEM${items.length===1?'':'S'} LISTED &nbsp;·&nbsp; ${available} AVAILABLE</div>
+      </div>
+    `;
+    if(items.length === 0){
+      html += `<div class="empty-state">No items have been listed yet. Check back soon.</div>`;
+    } else {
+      html += `<div class="grid">`;
+      items.forEach(item=>{
+        const thumb = item.images && item.images[0];
+        html += `
+          <button class="lot-card" data-id="${item.id}" style="border:1px solid var(--line);cursor:pointer;font:inherit;">
+            <div class="thumb-wrap">
+              ${thumb ? `<img src="${thumb}" alt="${escapeHtml(item.title)}" loading="lazy">` : `<div class="no-photo">NO PHOTO</div>`}
+              ${item.lotNumber ? `<div class="lot-tag">LOT ${escapeHtml(item.lotNumber)}</div>` : ''}
+              ${item.status==='sold' ? `<div class="sold-stamp">Sold</div>` : ''}
+            </div>
+            <div class="body">
+              ${item.category ? `<div class="cat">${escapeHtml(item.category)}</div>` : ''}
+              <h3>${escapeHtml(item.title)}</h3>
+              <p class="desc">${escapeHtml(item.description)}</p>
+            </div>
+          </button>
+        `;
+      });
+      html += `</div>`;
+    }
+    main.innerHTML = html;
+    main.querySelectorAll('.lot-card').forEach(el=>{
+      el.addEventListener('click', ()=> openDetail(el.getAttribute('data-id')));
+    });
+  }
+
+  function openDetail(id){
+    detailItemId = id;
+    detailPhotoIdx = 0;
+    renderDetailOverlay();
+  }
+
+  function renderDetailOverlay(){
+    const existing = document.getElementById('detail-overlay');
+    if(existing) existing.remove();
+    const item = items.find(i=>i.id===detailItemId);
+    if(!item) return;
+    const imgs = (item.images && item.images.length) ? item.images : [];
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    overlay.id = 'detail-overlay';
+    overlay.innerHTML = `
+      <div class="detail-panel">
+        <button class="close-btn" aria-label="Close">✕</button>
+        <div class="detail-grid">
+          <div class="detail-photos">
+            <div class="main-img">
+              ${imgs.length ? `<img src="${imgs[detailPhotoIdx]}" alt="${escapeHtml(item.title)}">` : `<div class="no-photo" style="height:100%;">NO PHOTO AVAILABLE</div>`}
+              ${item.status==='sold' ? `<div class="sold-stamp">Sold</div>` : ''}
+            </div>
+            ${imgs.length > 1 ? `<div class="thumb-row">${imgs.map((src,idx)=>`<img src="${src}" data-idx="${idx}" class="${idx===detailPhotoIdx?'active':''}">`).join('')}</div>` : ''}
+          </div>
+          <div class="detail-info">
+            <div class="detail-meta">
+              ${item.lotNumber ? `<span class="badge">LOT ${escapeHtml(item.lotNumber)}</span>` : ''}
+              ${item.category ? `<span class="badge">${escapeHtml(item.category)}</span>` : ''}
+              <span class="badge status-${item.status==='sold'?'sold':'available'}">${item.status==='sold'?'Sold':'Available'}</span>
+            </div>
+            <h2>${escapeHtml(item.title)}</h2>
+            <p class="full-desc">${escapeHtml(item.description)}</p>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', (e)=>{ if(e.target === overlay) closeDetail(); });
+    overlay.querySelector('.close-btn').addEventListener('click', closeDetail);
+    overlay.querySelectorAll('.thumb-row img').forEach(t=>{
+      t.addEventListener('click', ()=>{ detailPhotoIdx = parseInt(t.getAttribute('data-idx'),10); renderDetailOverlay(); });
+    });
+    document.addEventListener('keydown', escListener);
+  }
+  function escListener(e){ if(e.key === 'Escape') closeDetail(); }
+  function closeDetail(){
+    const existing = document.getElementById('detail-overlay');
+    if(existing) existing.remove();
+    document.removeEventListener('keydown', escListener);
+    detailItemId = null;
+  }
+
+  // ---------- Admin: login ----------
+  function renderAdminLogin(errorMsg){
+    main.innerHTML = `
+      <div class="admin-login">
+        <h2>Admin Sign In</h2>
+        <div class="field">
+          <label for="pw-input">Password</label>
+          <input type="password" id="pw-input" placeholder="Enter admin password">
+        </div>
+        <button class="btn btn-primary" id="pw-submit" style="width:100%;">Sign In</button>
+        ${errorMsg ? `<div class="error-text">${escapeHtml(errorMsg)}</div>` : ''}
+        <div class="save-msg"> Admin page. </div>
+      </div>
+    `;
+    const submit = ()=>{
+      const val = document.getElementById('pw-input').value;
+      if(val === adminPassword){
+        isAdmin = true;
+        renderAdmin();
+      } else {
+        renderAdminLogin('Incorrect password. Try again.');
+      }
+    };
+    document.getElementById('pw-submit').addEventListener('click', submit);
+    document.getElementById('pw-input').addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  }
+
+  // ---------- Admin: dashboard ----------
+  let formImages = []; // array of dataURLs for the add/edit form in progress
+  let editingId = null;
+
+  function blankForm(){
+    formImages = [];
+    editingId = null;
+  }
+
+  function renderAdmin(){
+    if(!isAdmin){ renderAdminLogin(); return; }
+
+    const editing = editingId ? items.find(i=>i.id===editingId) : null;
+
+    main.innerHTML = `
+      <div class="top-row">
+        <h1 style="font-family:'Fraunces',serif;font-size:26px;margin:0;">Admin Dashboard</h1>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-small" id="change-pw-btn">Change Password</button>
+          <button class="btn btn-outline btn-small" id="signout-btn">Sign Out</button>
+        </div>
+      </div>
+      <div class="admin-shell">
+        <div class="admin-panel-box">
+          <h3>${editing ? 'Edit Lot' : 'Add New Lot'}</h3>
+          <div class="field">
+            <label>Title</label>
+            <input type="text" id="f-title" value="${editing ? escapeHtml(editing.title) : ''}" placeholder="e.g. Victorian Oak Writing Desk">
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea id="f-desc" placeholder="Brief description of the item, condition, provenance...">${editing ? escapeHtml(editing.description) : ''}</textarea>
+          </div>
+          <div class="field">
+            <label>Lot Number (optional)</label>
+            <input type="text" id="f-lot" value="${editing ? escapeHtml(editing.lotNumber||'') : ''}" placeholder="e.g. 042">
+          </div>
+          <div class="field">
+            <label>Category (optional)</label>
+            <input type="text" id="f-cat" value="${editing ? escapeHtml(editing.category||'') : ''}" placeholder="e.g. Furniture">
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="f-status">
+              <option value="available" ${editing && editing.status!=='sold' ? 'selected':''}>Available</option>
+              <option value="sold" ${editing && editing.status==='sold' ? 'selected':''}>Sold</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Photos</label>
+            <div class="img-drop" id="img-drop-zone">Click to choose one or more photos</div>
+            <input type="file" id="img-input" accept="image/*" multiple style="display:none;">
+            <div class="img-preview-row" id="img-preview-row"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:16px;">
+            <button class="btn btn-primary" id="save-item-btn">${editing ? 'Save Changes' : 'Add Lot'}</button>
+            ${editing ? `<button class="btn btn-outline" id="cancel-edit-btn">Cancel</button>` : ''}
+          </div>
+        </div>
+
+        <div>
+          <h3 style="font-family:'Fraunces',serif;margin:0 0 12px;">Current Inventory (${items.length})</h3>
+          <div class="admin-list" id="admin-list"></div>
+        </div>
+      </div>
+    `;
+
+    if(editing && editing.images) formImages = editing.images.slice();
+    if(!editing) formImages = editingId===null && editing===null ? formImages : formImages;
+
+    renderImgPreview();
+    renderAdminList();
+
+    document.getElementById('signout-btn').addEventListener('click', ()=>{
+      isAdmin = false; blankForm(); goTo('gallery');
+    });
+    document.getElementById('change-pw-btn').addEventListener('click', renderChangePassword);
+    document.getElementById('img-drop-zone').addEventListener('click', ()=> document.getElementById('img-input').click());
+    document.getElementById('img-input').addEventListener('change', async (e)=>{
+      const files = Array.from(e.target.files || []);
+      for(const f of files){
+        try{
+          const dataUrl = await resizeImageFile(f, 1000);
+          formImages.push(dataUrl);
+        }catch(err){}
+      }
+      renderImgPreview();
+      e.target.value = '';
+    });
+    document.getElementById('save-item-btn').addEventListener('click', onSaveItem);
+    if(editing){
+      document.getElementById('cancel-edit-btn').addEventListener('click', ()=>{ blankForm(); renderAdmin(); });
+    }
+  }
+
+  function renderImgPreview(){
+    const row = document.getElementById('img-preview-row');
+    if(!row) return;
+    row.innerHTML = formImages.map((src,idx)=>`
+      <div class="pv">
+        <img src="${src}">
+        <button class="rm" data-idx="${idx}" aria-label="Remove photo">✕</button>
+      </div>
+    `).join('');
+    row.querySelectorAll('.rm').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        formImages.splice(parseInt(btn.getAttribute('data-idx'),10),1);
+        renderImgPreview();
+      });
+    });
+  }
+
+  function renderAdminList(){
+    const list = document.getElementById('admin-list');
+    if(!list) return;
+    if(items.length === 0){
+      list.innerHTML = `<div class="empty-state">No Items yet — add your first one using the form.</div>`;
+      return;
+    }
+    list.innerHTML = items.map(item=>`
+      <div class="admin-item-row" data-id="${item.id}">
+        ${item.images && item.images[0] ? `<img src="${item.images[0]}">` : `<div style="width:56px;height:56px;background:var(--paper-2);border-radius:2px;flex-shrink:0;"></div>`}
+        <div class="meta">
+          <h4>${escapeHtml(item.title)}</h4>
+          <div class="line2">${item.lotNumber ? 'LOT '+escapeHtml(item.lotNumber)+' · ' : ''}${item.status==='sold' ? 'SOLD' : 'AVAILABLE'}</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline btn-small toggle-sold-btn">${item.status==='sold' ? 'Mark Available' : 'Mark Sold'}</button>
+          <button class="btn btn-outline btn-small edit-btn">Edit</button>
+          <button class="btn btn-danger btn-small delete-btn">Delete</button>
+        </div>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.admin-item-row').forEach(row=>{
+      const id = row.getAttribute('data-id');
+      row.querySelector('.toggle-sold-btn').addEventListener('click', async ()=>{
+        const it = items.find(i=>i.id===id);
+        it.status = it.status === 'sold' ? 'available' : 'sold';
+        await saveItems();
+        renderAdminList();
+        toast(it.status==='sold' ? 'Marked as sold' : 'Marked as available');
+      });
+      row.querySelector('.edit-btn').addEventListener('click', ()=>{
+        editingId = id;
+        renderAdmin();
+        window.scrollTo({top:0, behavior:'smooth'});
+      });
+      row.querySelector('.delete-btn').addEventListener('click', async ()=>{
+        if(!confirm('Delete this lot? This cannot be undone.')) return;
+        items = items.filter(i=>i.id!==id);
+        await saveItems();
+        if(editingId === id){ blankForm(); }
+        renderAdmin();
+        toast('Lot deleted');
+      });
+    });
+  }
+
+  async function onSaveItem(){
+    const title = document.getElementById('f-title').value.trim();
+    const description = document.getElementById('f-desc').value.trim();
+    const lotNumber = document.getElementById('f-lot').value.trim();
+    const category = document.getElementById('f-cat').value.trim();
+    const status = document.getElementById('f-status').value;
+
+    if(!title){ toast('Please enter a title'); return; }
+
+    if(editingId){
+      const it = items.find(i=>i.id===editingId);
+      Object.assign(it, {title, description, lotNumber, category, status, images: formImages.slice()});
+      toast('Lot updated');
+    } else {
+      items.unshift({
+        id: uid(), title, description, lotNumber, category, status,
+        images: formImages.slice()
+      });
+      toast('Lot added');
+    }
+    await saveItems();
+    blankForm();
+    renderAdmin();
+  }
+
+  function renderChangePassword(){
+    main.innerHTML = `
+      <div class="admin-login">
+        <h2>Change Admin Password</h2>
+        <div class="field">
+          <label>Current Password</label>
+          <input type="password" id="cur-pw">
+        </div>
+        <div class="field">
+          <label>New Password</label>
+          <input type="password" id="new-pw">
+        </div>
+        <button class="btn btn-primary" id="pw-change-submit" style="width:100%;">Update Password</button>
+        <div id="pw-change-error"></div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-outline btn-small" id="back-to-admin">← Back to Dashboard</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('back-to-admin').addEventListener('click', renderAdmin);
+    document.getElementById('pw-change-submit').addEventListener('click', async ()=>{
+      const cur = document.getElementById('cur-pw').value;
+      const next = document.getElementById('new-pw').value;
+      const errBox = document.getElementById('pw-change-error');
+      if(cur !== adminPassword){
+        errBox.innerHTML = `<div class="error-text">Current password is incorrect.</div>`;
+        return;
+      }
+      if(!next || next.length < 4){
+        errBox.innerHTML = `<div class="error-text">New password must be at least 4 characters.</div>`;
+        return;
+      }
+      adminPassword = next;
+      await saveAdminConfig();
+      toast('Password updated');
+      renderAdmin();
+    });
+  }
+
+  // ---------- Nav / routing ----------
+  function setActiveNav(view){
+    navGallery.classList.toggle('active', view==='gallery');
+    navAdmin.classList.toggle('active', view==='admin');
+  }
+  function goTo(view){
+    currentView = view;
+    setActiveNav(view);
+    if(view === 'gallery') renderGallery();
+    else renderAdmin();
+  }
+  navGallery.addEventListener('click', ()=>goTo('gallery'));
+  navAdmin.addEventListener('click', ()=>goTo('admin'));
+
+  // ---------- Init ----------
+  (async function init(){
+    main.innerHTML = `<div class="empty-state">Loading catalog…</div>`;
+    await Promise.all([loadItems(), loadAdminConfig()]);
+    goTo('gallery');
+  })();
+
+})();
+</script>
+</body>
+</html>
